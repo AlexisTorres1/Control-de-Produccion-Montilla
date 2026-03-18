@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Etiqueta Rollos (REV14-Ajustado)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:0; background:#fff; font-family: Arial, Helvetica, sans-serif; font-weight:900; }
+
+  .panel{
+    padding:10px; border-bottom:1px solid #ccc; background:#f4f4f4; font-weight:700;
+  }
+  .panel textarea{ width:100%; height:120px; font-family:Consolas, monospace; font-size:10pt; }
+  .panel button{ margin-top:6px; padding:6px 12px; cursor:pointer; }
+
+  #contenedorEtiquetas{ padding:10px; }
+
+  @page { size: 6in 4in; margin: 0; }
+  @media print{
+    html, body{ margin:0; padding:0; }
+    .panel{ display:none !important; }
+    #contenedorEtiquetas{ padding:0 !important; }
+  }
+
+  .etiqueta{
+    width: 6in;
+    height: 4in;
+    margin: 0;
+    border: 4px solid #000;
+    padding: 0.16in 0.20in;
+    background:#fff;
+    overflow:hidden;
+
+    display:grid;
+    grid-template-rows:
+      0.78in   /* header */
+      0.08in   /* linea */
+      0.40in   /* subtitulo */
+      0.10in   /* aire */
+      1.55in   /* QR (más alto para que NO se desborde) */
+      0.45in   /* nomen (más compacto) */
+      0.40in   /* seguimiento */
+      0.31in;  /* fecha */
+  }
+
+  .header{
+    display:grid;
+    grid-template-columns: 1.10in 1fr;
+    align-items:center;
+    column-gap: 0.12in;
+  }
+  .logoBox{
+    width: 1.10in;
+    height: 0.72in;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .logoBox img{ max-width:100%; max-height:100%; object-fit:contain; }
+
+  .titulo{
+    text-align:center;
+    font-family:"Arial Black", Arial, sans-serif;
+    font-size: 22pt;
+    line-height:1;
+  }
+
+  .linea{ border-top: 3px solid #000; }
+
+  /* ROLLOS DE ACERO: sin recuadro */
+  .subtituloWrap{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .subtitulo{
+    font-family:"Arial Black", Arial, sans-serif;
+    font-size: 20pt;
+    line-height:1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .aire{ }
+
+  /* QR: único con recuadro (AJUSTADO) */
+  .qrZone{
+    display:flex;
+    align-items:center;     /* centrado vertical */
+    justify-content:center;
+    padding-top: 0;         /* sin empuje */
+  }
+  .qrOuter{
+    width: 1.38in;          /* más chico para que no invada */
+    height: 1.38in;
+    border: 4px solid #000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#fff;
+  }
+  .qr{
+    width: 1.18in;
+    height: 1.18in;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .qr canvas, .qr img{
+    width:100% !important;
+    height:100% !important;
+    display:block;
+  }
+
+  /* Nomenclatura (AJUSTADA) */
+  .nomenWrap{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 0 0.25in;   /* antes 1.1in, era excesivo */
+    text-align:center;
+  }
+  .nomen{
+    font-family:"Arial Black", Arial, sans-serif;
+    line-height:1.05;
+    max-height: 2.2em; /* 2 líneas */
+    overflow:hidden;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  .txtCenter{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-family:"Arial Black", Arial, sans-serif;
+    line-height:1.05;
+  }
+  .seguimiento{
+    font-size: 18pt;
+    gap: 10px;
+    flex-wrap:wrap;
+  }
+  .seguimiento span{ white-space:nowrap; }
+
+  .fecha{
+    font-size: 18pt;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+
+<body>
+<div class="panel">
+  <div><b>REV14-Ajustado</b> | Pega TAB o |:</div>
+  <div><b>Time Stamp | Consecutivo | OC | Proveedor | Calibre | Peso | Tipo de cinta | Milimetros | Nomenclatura</b></div>
+  <textarea id="textoLista" placeholder="2026-02-21 07:41:30	1	OC-185	ACEROS SA	18	1200	Cinta A	1200	3433-VI-R-1198-GD-3"></textarea>
+  <button id="btnGenerar">Generar e imprimir</button>
+</div>
+
+<div id="contenedorEtiquetas"></div>
+
+<template id="tplEtiqueta">
+  <div class="etiqueta">
+    <div class="header">
+      <div class="logoBox">
+        <img src="LOGO_MONTILLA.png" alt="Logo Montilla">
+      </div>
+      <div class="titulo">Industrias Montilla</div>
+    </div>
+
+    <div class="linea"></div>
+
+    <div class="subtituloWrap">
+      <div class="subtitulo">ROLLOS DE ACERO</div>
+    </div>
+
+    <div class="aire"></div>
+
+    <div class="qrZone">
+      <div class="qrOuter"><div class="qr"></div></div>
+    </div>
+
+    <div class="nomenWrap">
+      <div class="nomen campo-nomenclatura">NOMENCLATURA</div>
+    </div>
+
+    <div class="txtCenter seguimiento">
+      <span># DE SEGUIMIENTO:</span>
+      <span class="campo-consecutivo">0</span>
+    </div>
+
+    <div class="txtCenter fecha">
+      <span class="campo-fecha">0000-00-00</span>
+    </div>
+  </div>
+</template>
+
+<script>
+  const textareaLista = document.getElementById('textoLista');
+  const btnGenerar = document.getElementById('btnGenerar');
+  const contenedorEtiquetas = document.getElementById('contenedorEtiquetas');
+  const tplEtiqueta = document.getElementById('tplEtiqueta');
+
+  function soloFecha(tsRaw){
+    const s = String(tsRaw || '').trim();
+    const m = s.match(/(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : '';
+  }
+
+  function splitLinea(linea){
+    const l = linea.trim();
+    if (!l) return null;
+
+    let partes = l.includes('|') ? l.split('|') : l.split(/\t+/);
+    partes = partes.map(p => p.trim());
+    while (partes.length < 9) partes.push('');
+
+    const [timeStamp, consecutivo, , , , , , , nomenclatura] = partes;
+    const fecha = soloFecha(timeStamp);
+
+    if (!fecha || !consecutivo || !nomenclatura) return null;
+    return { fecha, consecutivo, nomenclatura };
+  }
+
+  function ajustarNomenclatura(el, texto){
+    const raw = String(texto).toUpperCase();
+    el.textContent = raw.replaceAll('-', '-\u200B');
+
+    const len = raw.length;
+    let size;
+    if (len <= 14) size = 34;
+    else if (len <= 18) size = 30;
+    else if (len <= 22) size = 26;
+    else if (len <= 28) size = 22;
+    else size = 20;
+
+    el.style.fontSize = size + 'pt';
+
+    const wrap = el.parentElement;
+    for (let i=0; i<14; i++){
+      if (el.scrollHeight <= wrap.clientHeight) break;
+      size -= 2;
+      el.style.fontSize = Math.max(16, size) + 'pt';
+    }
+  }
+
+  function crearEtiqueta(d){
+    const nodo = tplEtiqueta.content.firstElementChild.cloneNode(true);
+
+    ajustarNomenclatura(nodo.querySelector('.campo-nomenclatura'), d.nomenclatura);
+    nodo.querySelector('.campo-consecutivo').textContent = String(d.consecutivo).toUpperCase();
+    nodo.querySelector('.campo-fecha').textContent = d.fecha;
+
+    const qrDiv = nodo.querySelector('.qr');
+    qrDiv.innerHTML = '';
+    new QRCode(qrDiv, {
+      text: String(d.nomenclatura),
+      width: 118,
+      height: 118,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    return nodo;
+  }
+
+  function generar(){
+    contenedorEtiquetas.innerHTML = '';
+    const texto = textareaLista.value.trim();
+    if (!texto) return;
+
+    const lineas = texto.split(/\r?\n/);
+    for (const li of lineas){
+      const d = splitLinea(li);
+      if (!d) continue;
+      contenedorEtiquetas.appendChild(crearEtiqueta(d));
+    }
+  }
+
+  btnGenerar.addEventListener('click', (e)=>{
+    e.preventDefault();
+    generar();
+    setTimeout(()=>window.print(), 300);
+  });
+</script>
+
+</body>
+</html>
